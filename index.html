@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Where's My Halo? — A Fashion & Culture Journal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'serif': ['Cormorant Garamond', 'Georgia', 'serif'],
+                        'sans': ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        'ink': '#0a0a0a',
+                        'paper': '#fafafa',
+                        'warm-gray': '#f5f5f0',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: #fafafa;
+            color: #0a0a0a;
+        }
+        .masonry-grid {
+            column-count: 1;
+            column-gap: 2rem;
+        }
+        @media (min-width: 640px) { .masonry-grid { column-count: 2; } }
+        @media (min-width: 1024px) { .masonry-grid { column-count: 3; } }
+        
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 2rem;
+        }
+        
+        .hover-lift {
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.4s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+        }
+        
+        .image-reveal {
+            overflow: hidden;
+        }
+        .image-reveal img {
+            transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .image-reveal:hover img {
+            transform: scale(1.03);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.8s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .nav-link {
+            position: relative;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: #0a0a0a;
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .admin-panel {
+            display: none;
+        }
+        .admin-panel.active {
+            display: block;
+        }
+        
+        .loading-spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #0a0a0a;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fafafa;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+        
+        .editor-textarea {
+            min-height: 300px;
+            resize: vertical;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.7;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-paper/90 backdrop-blur-md border-b border-gray-200/50">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 lg:h-20">
+                <a href="#" onclick="showHome()" class="font-serif text-2xl lg:text-3xl font-light tracking-tight text-ink">
+                    Where's My Halo?
+                </a>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#" onclick="showHome()" class="nav-link text-sm tracking-widest uppercase text-gray-600 hover:text-ink transition-colors">Journal</a>
+                    <a href="#" onclick="showAbout()" class="nav-link text-sm tracking-widest uppercase text-gray-600 hover:text-ink transition-colors">About</a>
+                    <a href="#" onclick="showAdmin()" class="nav-link text-sm tracking-widest uppercase text-gray-600 hover:text-ink transition-colors">Write</a>
+                </div>
+                <button onclick="toggleMobileMenu()" class="md:hidden p-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden bg-paper border-b border-gray-200">
+            <div class="px-6 py-4 space-y-4">
+                <a href="#" onclick="showHome(); toggleMobileMenu();" class="block text-sm tracking-widest uppercase text-gray-600">Journal</a>
+                <a href="#" onclick="showAbout(); toggleMobileMenu();" class="block text-sm tracking-widest uppercase text-gray-600">About</a>
+                <a href="#" onclick="showAdmin(); toggleMobileMenu();" class="block text-sm tracking-widest uppercase text-gray-600">Write</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Home Page -->
+    <div id="homePage" class="pt-20 lg:pt-24">
+        <!-- Hero -->
+        <header class="max-w-7xl mx-auto px-6 lg:px-8 py-16 lg:py-24">
+            <div class="max-w-3xl">
+                <p class="text-sm tracking-[0.3em] uppercase text-gray-500 mb-6">Fashion · Culture · Photography</p>
+                <h1 class="font-serif text-5xl lg:text-7xl font-light leading-[1.1] text-ink mb-8">
+                    Stories that<br>
+                    <em class="italic">dress the soul</em>
+                </h1>
+                <p class="text-gray-600 text-lg leading-relaxed max-w-xl">
+                    A curated journal exploring the intersection of style, culture, and the human experience. 
+                    Where fashion meets meaning.
+                </p>
+            </div>
+        </header>
+
+        <!-- Filter Tags -->
+        <div class="max-w-7xl mx-auto px-6 lg:px-8 mb-12">
+            <div class="flex flex-wrap gap-3" id="filterTags">
+                <button onclick="filterPosts('all')" class="filter-btn active px-5 py-2 text-sm tracking-wider uppercase border border-ink bg-ink text-white transition-all" data-filter="all">All</button>
+                <button onclick="filterPosts('fashion')" class="filter-btn px-5 py-2 text-sm tracking-wider uppercase border border-gray-300 text-gray-600 hover:border-ink hover:text-ink transition-all" data-filter="fashion">Fashion</button>
+                <button onclick="filterPosts('culture')" class="filter-btn px-5 py-2 text-sm tracking-wider uppercase border border-gray-300 text-gray-600 hover:border-ink hover:text-ink transition-all" data-filter="culture">Culture</button>
+                <button onclick="filterPosts('photography')" class="filter-btn px-5 py-2 text-sm tracking-wider uppercase border border-gray-300 text-gray-600 hover:border-ink hover:text-ink transition-all" data-filter="photography">Photography</button>
+                <button onclick="filterPosts('essay')" class="filter-btn px-5 py-2 text-sm tracking-wider uppercase border border-gray-300 text-gray-600 hover:border-ink hover:text-ink transition-all" data-filter="essay">Essays</button>
+            </div>
+        </div>
+
+        <!-- Posts Grid -->
+        <main class="max-w-7xl mx-auto px-6 lg:px-8 pb-24">
+            <div id="postsGrid" class="masonry-grid">
+                <!-- Posts will be loaded here -->
+            </div>
+            <div id="loadingTrigger" class="flex justify-center py-12">
+                <div class="loading-spinner"></div>
+            </div>
+            <div id="endMessage" class="hidden text-center py-12 text-gray-400 text-sm tracking-wider uppercase">
+                — You've reached the end —
+            </div>
+        </main>
+    </div>
+
+    <!-- About Page -->
+    <div id="aboutPage" class="hidden pt-20 lg:pt-24 min-h-screen">
+        <div class="max-w-3xl mx-auto px-6 lg:px-8 py-16 lg:py-24">
+            <p class="text-sm tracking-[0.3em] uppercase text-gray-500 mb-6">About</p>
+            <h1 class="font-serif text-5xl lg:text-6xl font-light text-ink mb-12">Where's My Halo?</h1>
+            <div class="prose prose-lg max-w-none">
+                <p class="text-gray-600 leading-relaxed mb-6">
+                    This is a space for stories that matter. Where fashion isn't just about clothes—it's about identity, 
+                    expression, and the quiet rebellions we wear every day.
+                </p>
+                <p class="text-gray-600 leading-relaxed mb-6">
+                    Founded on the belief that style and substance aren't mutually exclusive, "Where's My Halo?" 
+                    explores the cultural currents that shape how we present ourselves to the world. From street style 
+                    in Tokyo to haute couture in Paris, from personal essays on self-image to photo essays that capture 
+                    the zeitgeist—we cover it all with curiosity and candor.
+                </p>
+                <p class="text-gray-600 leading-relaxed">
+                    Think of us as your stylish friend who actually reads books. The one who can talk about runway 
+                    trends and philosophy in the same breath. Welcome to the conversation.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin/Write Page -->
+    <div id="adminPage" class="hidden pt-20 lg:pt-24 min-h-screen">
+        <div class="max-w-4xl mx-auto px-6 lg:px-8 py-16 lg:py-24">
+            <p class="text-sm tracking-[0.3em] uppercase text-gray-500 mb-6">Create</p>
+            <h1 class="font-serif text-5xl lg:text-6xl font-light text-ink mb-12">Write a Story</h1>
+            
+            <form id="postForm" onsubmit="handlePostSubmit(event)" class="space-y-8">
+                <div>
+                    <label class="block text-sm tracking-wider uppercase text-gray-500 mb-2">Title</label>
+                    <input type="text" id="postTitle" required 
+                        class="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-gray-200 focus:border-ink text-2xl font-serif focus:outline-none transition-colors placeholder-gray-300"
+                        placeholder="Give your story a headline...">
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm tracking-wider uppercase text-gray-500 mb-2">Category</label>
+                        <select id="postCategory" 
+                            class="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-gray-200 focus:border-ink focus:outline-none transition-colors">
+                            <option value="fashion">Fashion</option>
+                            <option value="culture">Culture</option>
+                            <option value="photography">Photography</option>
+                            <option value="essay">Essay</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm tracking-wider uppercase text-gray-500 mb-2">Author</label>
+                        <input type="text" id="postAuthor" 
+                            class="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-gray-200 focus:border-ink focus:outline-none transition-colors placeholder-gray-300"
+                            placeholder="Your name">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm tracking-wider uppercase text-gray-500 mb-2">Featured Image URL</label>
+                    <input type="url" id="postImage" 
+                        class="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-gray-200 focus:border-ink focus:outline-none transition-colors placeholder-gray-300"
+                        placeholder="https://example.com/image.jpg">
+                    <p class="text-xs text-gray-400 mt-2">Leave empty for a text-only post, or use Unsplash/Pexels URLs</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm tracking-wider uppercase text-gray-500 mb-2">Excerpt</label>
+                    <input type="text" id="postExcerpt" 
+                        class="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-gray-200 focus:border-ink focus:outline-none transition-colors placeholder-gray-300"
+                        placeholder="A brief teaser for your story...">
+                </div>
+                
+                <div>
+                    <label class="block text-sm tracking-wider uppercase text-gray-500 mb-2">Content</label>
+                    <textarea id="postContent" required 
+                        class="editor-textarea w-full px-4 py-4 bg-warm-gray border-0 rounded-lg focus:ring-2 focus:ring-ink/10 focus:outline-none transition-all placeholder-gray-300"
+                        placeholder="Write your story here... Use HTML for formatting (optional):
+<p>Your paragraph here</p>
+<blockquote>Something profound</blockquote>
+<em>Emphasis</em>
+<strong>Strong</strong>
+<br> for line breaks"></textarea>
+                </div>
+                
+                <div class="flex items-center justify-between pt-4">
+                    <button type="button" onclick="previewPost()" 
+                        class="px-6 py-3 text-sm tracking-wider uppercase border border-gray-300 text-gray-600 hover:border-ink hover:text-ink transition-all">
+                        Preview
+                    </button>
+                    <button type="submit" 
+                        class="px-8 py-3 text-sm tracking-wider uppercase bg-ink text-white hover:bg-gray-800 transition-all">
+                        Publish Story
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Preview Modal -->
+            <div id="previewModal" class="hidden fixed inset-0 z-50 bg-paper overflow-y-auto">
+                <div class="max-w-3xl mx-auto px-6 py-16">
+                    <div class="flex justify-between items-center mb-8">
+                        <p class="text-sm tracking-[0.3em] uppercase text-gray-500">Preview</p>
+                        <button onclick="closePreview()" class="text-sm tracking-wider uppercase text-gray-600 hover:text-ink">Close</button>
+                    </div>
+                    <article id="previewContent"></article>
+                </div>
+            </div>
+            
+            <!-- Manage Posts -->
+            <div class="mt-24 pt-12 border-t border-gray-200">
+                <h2 class="font-serif text-3xl font-light text-ink mb-8">Manage Stories</h2>
+                <div id="adminPostsList" class="space-y-4">
+                    <!-- Admin post list loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Detail Modal -->
+    <div id="postModal" class="hidden fixed inset-0 z-50 bg-paper overflow-y-auto">
+        <button onclick="closePostModal()" class="fixed top-6 right-6 z-50 p-2 bg-white/80 backdrop-blur rounded-full hover:bg-white transition-all">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        <article id="postModalContent" class="max-w-3xl mx-auto px-6 py-16 lg:py-24">
+            <!-- Post content loaded here -->
+        </article>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-200 bg-paper">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <p class="font-serif text-xl font-light text-ink mb-4 md:mb-0">Where's My Halo?</p>
+                <p class="text-sm text-gray-400">© 2026 — A Fashion & Culture Journal</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Sample posts data
+        let posts = JSON.parse(localStorage.getItem('wheresMyHalo_posts')) || [
+            {
+                id: 1,
+                title: "The Art of Wearing Nothing",
+                category: "fashion",
+                author: "Elena Voss",
+                date: "2026-04-28",
+                image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800&q=80",
+                excerpt: "On minimalism, negative space, and the courage it takes to be understated in a world that screams.",
+                content: `<p class="mb-6">There is a particular kind of bravery in simplicity. In a world that rewards the loudest voice, the brightest color, the most embellishment, choosing to wear less— to <em>be</em> less visually demanding—requires a confidence that no accessory can fake.</p>
+                <p class="mb-6">I've been thinking about this lately as I watch the pendulum swing. After years of maximalism—logomania, clashing prints, the more-is-more philosophy that defined the late 2010s—fashion seems to be catching its breath. The runways of Phoebe Philo's return, the quiet luxury movement, the resurgence of The Row and Lemaire: all signs point to a collective exhale.</p>
+                <blockquote class="border-l-2 border-ink pl-6 my-8 italic font-serif text-xl text-gray-700">"True style is not about having a closet full of clothes. It's about having a few pieces that make you feel like yourself, but more so."</blockquote>
+                <p class="mb-6">But minimalism in fashion isn't about buying less expensive things. It's about buying <em>better</em> things. A perfectly cut white shirt. Trousers that drape just so. A coat that feels like armor and comfort simultaneously. These pieces don't shout; they whisper. And whispers, I've found, often carry further than shouts.</p>
+                <p>The Japanese have a concept called <em>ma</em>—negative space, the pause between notes, the emptiness that gives form its meaning. In fashion, <em>ma</em> is the unadorned neck, the bare wrist, the outfit that leaves room for the person wearing it to be seen. It's not absence; it's presence through restraint.</p>`
+            },
+            {
+                id: 2,
+                title: "Tokyo After Dark: A Photo Essay",
+                category: "photography",
+                author: "Kenji Nakamura",
+                date: "2026-04-25",
+                image: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?w=800&q=80",
+                excerpt: "Neon reflections, rain-slicked streets, and the quiet poetry of a city that never truly sleeps.",
+                content: `<p class="mb-6">Tokyo at night is a different creature entirely. The daytime efficiency—the salarymen in identical suits, the schoolgirls in matching uniforms—gives way to something more fluid, more honest. Neon bleeds into puddles. Alleyways reveal secrets. The city exhales.</p>
+                <p class="mb-6">I spent three weeks wandering Tokyo's nightlife districts with my camera, not as a tourist but as a witness. Shinjuku's Golden Gai, with its micro-bars barely wide enough for three patrons. The quiet dignity of Shibuya's backstreets after the crossing empties. The unexpected serenity of convenience store parking lots at 3 AM.</p>
+                <p class="mb-6">What struck me most was the fashion. Not the obvious Harajuku spectacle—that's been documented to death—but the subtle personal style that emerges when people think no one is watching. A salaryman loosening his tie just so. A bartender's vintage jacket, clearly inherited. The way a young couple coordinates without trying, their silhouettes complementary in the streetlight.</p>
+                <p>These photographs are my love letter to a city that taught me that beauty isn't always where you expect it. Sometimes it's in the reflection of a neon sign on wet asphalt. Sometimes it's in the quiet confidence of someone walking home alone, comfortable in their own skin, their own style, their own story.</p>`
+            },
+            {
+                id: 3,
+                title: "Why We Dress for the Apocalypse",
+                category: "culture",
+                author: "Marcus Chen",
+                date: "2026-04-22",
+                image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=800&q=80",
+                excerpt: "From dystopian runway shows to survivalist chic—exploring fashion's fascination with the end of the world.",
+                content: `<p class="mb-6">Fashion has always had a death drive. From the mourning dresses of Victorian England to the ripped denim of punk's nuclear anxiety, what we wear has always been a negotiation with our own mortality. But lately, something has shifted. The apocalypse isn't just a theme—it's become an aesthetic.</p>
+                <p class="mb-6">Walk through any major city and you'll see it: tactical vests repurposed as streetwear. Combat boots paired with delicate dresses. The color palette of decay—ochre, ash, concrete gray—dominating collections that cost more than most people's monthly rent. Demna Gvasalia at Balenciaga has built an empire on the visual language of collapse.</p>
+                <blockquote class="border-l-2 border-ink pl-6 my-8 italic font-serif text-xl text-gray-700">"We're not dressing for the apocalypse because we think it's coming. We're dressing for it because, in a strange way, it makes us feel prepared."</blockquote>
+                <p class="mb-6">But there's something deeper here. I think we dress for dystopia because it gives us a sense of agency. If the world is ending, at least we'll look good when it does. There's a dark humor to it, a defiance in wearing a $3,000 coat designed to look like you scavenged it from a bunker. It's fashion's way of saying: you can't scare me; I've already imagined the worst.</p>
+                <p>Or maybe—and this is what I choose to believe—we're drawn to these aesthetics because they remind us of our resilience. The human capacity to find beauty in brokenness, to create meaning in chaos, to dress up even when everything is falling apart. That's not nihilism. That's hope, wearing combat boots.</p>`
+            },
+            {
+                id: 4,
+                title: "The Last Great American Suit",
+                category: "essay",
+                author: "Sarah Whitfield",
+                date: "2026-04-18",
+                image: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&q=80",
+                excerpt: "On power dressing, masculine vulnerability, and the slow death of a uniform that defined an era.",
+                content: `<p class="mb-6">My father had three suits. Navy, charcoal, and a black one he called his "funeral suit" with a grim humor that I didn't understand until I was older. He wore them like armor, like a second skin, like a promise he made to the world every morning before leaving for work.</p>
+                <p class="mb-6">The suit used to mean something. It was a uniform of competence, a visual shorthand for professionalism, a great equalizer that said: judge me by my work, not my wardrobe. In the Mad Men era, every man had one. By the 90s, women fought for the right to wear them too—the power suit, the pantsuit, the "don't fuck with me" silhouette that became Hillary Clinton's unofficial uniform.</p>
+                <p class="mb-6">But now? Walk into any tech company's headquarters and you'll see sneakers, hoodies, the occasional blazer worn ironically over a band t-shirt. The suit has become costume—something actors wear to play serious people, or politicians wear to seem approachable when they take it off. It's no longer the default; it's a statement, and usually not a flattering one.</p>
+                <p>I miss the suit. Not because I think we should all dress like bankers, but because I miss what it represented: the idea that there was a version of yourself you put on to do important things. The ritual of it. The intention. The way my father would carefully tie his tie every morning, checking the knot in the mirror, and for just a moment, become the man he needed to be that day.</p>`
+            },
+            {
+                id: 5,
+                title: "Skin as Canvas: The New Tattoo Renaissance",
+                category: "culture",
+                author: "Jade Rivera",
+                date: "2026-04-15",
+                image: "https://images.unsplash.com/photo-1590246815117-42545897bffa?w=800&q=80",
+                excerpt: "How fine art, fashion, and personal narrative are converging on the body's largest organ.",
+                content: `<p class="mb-6">The first time I saw a tattoo that stopped me in my tracks, it wasn't in a shop or on Instagram. It was on the subway—a woman in her sixties, elegant in a linen dress, with a full sleeve of botanical illustrations that looked like they'd been lifted from a 19th-century naturalist's journal. The precision. The artistry. The sheer <em>audacity</em> of wearing something that permanent and that beautiful.</p>
+                <p class="mb-6">We're living through a tattoo renaissance. What was once the domain of sailors, bikers, and rebels has become the medium of choice for artists who happen to work in skin instead of canvas. The distinction between "tattoo artist" and "artist who tattoos" has dissolved. Studios look like galleries. Clients come with mood boards inspired by Art Nouveau, Japanese woodblock prints, contemporary abstract expressionism.</p>
+                <p class="mb-6">Fashion has taken notice. Models with visible tattoos walk runways without cover-up. Designers collaborate with tattoo artists on capsule collections. The body itself has become the ultimate luxury accessory—unique, irreproducible, intimately personal.</p>
+                <p>But what moves me most is the storytelling. Every tattoo is a autobiography written in flesh. The botanical sleeve on that woman on the subway—later, I learned it was a catalog of every plant she'd grown in her garden over forty years. A living archive of patience and care. That's the thing about tattoos in this new era: they're not about rebellion anymore. They're about commitment. About saying: this matters enough to carry forever.</p>`
+            },
+            {
+                id: 6,
+                title: "Paris Fashion Week: Notes from the Front Row",
+                category: "fashion",
+                author: "Elena Voss",
+                date: "2026-04-10",
+                image: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80",
+                excerpt: "Dispatches from the circus: what really happens when the world's most expensive clothes meet the world's most anxious people.",
+                content: `<p class="mb-6">Paris Fashion Week is a paradox. It's the pinnacle of an industry built on appearance, and yet what you see from the front row is rarely the clothes. You see the editors calculating which shows they can skip without offending which designers. You see influencers changing outfits in the back of cars, contorting themselves into sample sizes that were never meant for human bodies. You see the beautiful anxiety of an entire ecosystem that runs on insecurity and champagne.</p>
+                <p class="mb-6">This season felt different. There was a palpable exhaustion with the circus, a sense that even the participants were becoming aware of the absurdity. Stella McCartney's show featured models who actually smiled. Dries Van Noten sent down clothes that looked comfortable—<em>gasp</em>—and the audience audibly relaxed. There was a show at a bakery, for god's sake, with models walking through clouds of flour. It was messy, human, slightly ridiculous. It was perfect.</p>
+                <blockquote class="border-l-2 border-ink pl-6 my-8 italic font-serif text-xl text-gray-700">"Fashion is at its best when it stops trying to be important and starts trying to be interesting."</blockquote>
+                <p class="mb-6">The standout moment for me wasn't a garment at all. It was a model at Valentino—one of the new wave of older models that the industry is finally, grudgingly embracing—who stumbled slightly on the runway, caught herself, and laughed. Actually laughed, mid-walk, in front of hundreds of cameras. The audience laughed with her. For a moment, the fourth wall broke, and we were all just humans in a room, watching other humans walk around in expensive fabric, and it was lovely.</p>
+                <p>I left Paris feeling cautiously optimistic. Not because I saw the future of fashion—who knows what that is—but because I saw evidence that fashion might be growing up. Learning to laugh at itself. Making room for humanity in the machinery. It's about time.</p>`
+            }
+        ];
+
+        let currentFilter = 'all';
+        let displayedPosts = 0;
+        const POSTS_PER_LOAD = 3;
+        let isLoading = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPosts();
+            setupInfiniteScroll();
+            updateAdminPostsList();
+        });
+
+        // Navigation
+        function showHome() {
+            hideAllPages();
+            document.getElementById('homePage').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function showAbout() {
+            hideAllPages();
+            document.getElementById('aboutPage').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function showAdmin() {
+            hideAllPages();
+            document.getElementById('adminPage').classList.remove('hidden');
+            window.scrollTo(0, 0);
+            updateAdminPostsList();
+        }
+
+        function hideAllPages() {
+            document.getElementById('homePage').classList.add('hidden');
+            document.getElementById('aboutPage').classList.add('hidden');
+            document.getElementById('adminPage').classList.add('hidden');
+            closePostModal();
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        }
+
+        // Filter posts
+        function filterPosts(category) {
+            currentFilter = category;
+            displayedPosts = 0;
+            
+            // Update button styles
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === category) {
+                    btn.classList.add('bg-ink', 'text-white', 'border-ink');
+                    btn.classList.remove('text-gray-600', 'border-gray-300');
+                } else {
+                    btn.classList.remove('bg-ink', 'text-white', 'border-ink');
+                    btn.classList.add('text-gray-600', 'border-gray-300');
+                }
+            });
+            
+            document.getElementById('postsGrid').innerHTML = '';
+            document.getElementById('endMessage').classList.add('hidden');
+            loadPosts();
+        }
+
+        // Get filtered posts
+        function getFilteredPosts() {
+            if (currentFilter === 'all') return posts;
+            return posts.filter(post => post.category === currentFilter);
+        }
+
+        // Load posts with infinite scroll
+        function loadPosts() {
+            if (isLoading) return;
+            isLoading = true;
+            
+            const filteredPosts = getFilteredPosts();
+            const grid = document.getElementById('postsGrid');
+            const loadingTrigger = document.getElementById('loadingTrigger');
+            
+            // Simulate loading delay
+            setTimeout(() => {
+                const endIndex = Math.min(displayedPosts + POSTS_PER_LOAD, filteredPosts.length);
+                
+                for (let i = displayedPosts; i < endIndex; i++) {
+                    const post = filteredPosts[i];
+                    const postEl = createPostElement(post);
+                    grid.appendChild(postEl);
+                }
+                
+                displayedPosts = endIndex;
+                isLoading = false;
+                
+                if (displayedPosts >= filteredPosts.length) {
+                    loadingTrigger.classList.add('hidden');
+                    if (filteredPosts.length > 0) {
+                        document.getElementById('endMessage').classList.remove('hidden');
+                    }
+                } else {
+                    loadingTrigger.classList.remove('hidden');
+                }
+            }, 500);
+        }
+
+        // Create post element
+        function createPostElement(post) {
+            const div = document.createElement('div');
+            div.className = 'masonry-item fade-in';
+            div.innerHTML = `
+                <article class="hover-lift bg-white cursor-pointer" onclick="openPostModal(${post.id})">
+                    ${post.image ? `
+                        <div class="image-reveal aspect-[4/5] overflow-hidden">
+                            <img src="${post.image}" alt="${post.title}" class="w-full h-full object-cover">
+                        </div>
+                    ` : ''}
+                    <div class="p-6">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="text-xs tracking-[0.2em] uppercase text-gray-400">${post.category}</span>
+                            <span class="text-gray-300">·</span>
+                            <span class="text-xs text-gray-400">${formatDate(post.date)}</span>
+                        </div>
+                        <h2 class="font-serif text-2xl font-light text-ink mb-3 leading-tight">${post.title}</h2>
+                        <p class="text-gray-600 text-sm leading-relaxed mb-4">${post.excerpt}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs tracking-wider uppercase text-gray-500">${post.author}</span>
+                            <span class="text-xs text-gray-400 group-hover:text-ink transition-colors">Read →</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+            return div;
+        }
+
+        // Infinite scroll setup
+        function setupInfiniteScroll() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && !isLoading) {
+                        const filteredPosts = getFilteredPosts();
+                        if (displayedPosts < filteredPosts.length) {
+                            loadPosts();
+                        }
+                    }
+                });
+            }, { rootMargin: '100px' });
+            
+            observer.observe(document.getElementById('loadingTrigger'));
+        }
+
+        // Open post modal
+        function openPostModal(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            
+            const modal = document.getElementById('postModal');
+            const content = document.getElementById('postModalContent');
+            
+            content.innerHTML = `
+                <div class="mb-8">
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="text-xs tracking-[0.2em] uppercase text-gray-400">${post.category}</span>
+                        <span class="text-gray-300">·</span>
+                        <span class="text-xs text-gray-400">${formatDate(post.date)}</span>
+                    </div>
+                    <h1 class="font-serif text-4xl lg:text-6xl font-light text-ink mb-6 leading-tight">${post.title}</h1>
+                    <p class="text-gray-500 text-sm tracking-wider uppercase">By ${post.author}</p>
+                </div>
+                ${post.image ? `
+                    <div class="mb-12 aspect-[16/9] overflow-hidden">
+                        <img src="${post.image}" alt="${post.title}" class="w-full h-full object-cover">
+                    </div>
+                ` : ''}
+                <div class="prose prose-lg max-w-none text-gray-700 leading-relaxed">
+                    ${post.content}
+                </div>
+                <div class="mt-16 pt-8 border-t border-gray-200">
+                    <button onclick="closePostModal()" class="text-sm tracking-wider uppercase text-gray-600 hover:text-ink transition-colors">
+                        ← Back to Journal
+                    </button>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePostModal() {
+            document.getElementById('postModal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Admin functions
+        function handlePostSubmit(event) {
+            event.preventDefault();
+            
+            const newPost = {
+                id: Date.now(),
+                title: document.getElementById('postTitle').value,
+                category: document.getElementById('postCategory').value,
+                author: document.getElementById('postAuthor').value || 'Anonymous',
+                date: new Date().toISOString().split('T')[0],
+                image: document.getElementById('postImage').value,
+                excerpt: document.getElementById('postExcerpt').value,
+                content: document.getElementById('postContent').value
+            };
+            
+            posts.unshift(newPost);
+            localStorage.setItem('wheresMyHalo_posts', JSON.stringify(posts));
+            
+            // Reset form
+            document.getElementById('postForm').reset();
+            
+            // Update displays
+            updateAdminPostsList();
+            
+            // Show success message
+            alert('Story published successfully!');
+            
+            // Go back to home to see the new post
+            showHome();
+            displayedPosts = 0;
+            document.getElementById('postsGrid').innerHTML = '';
+            loadPosts();
+        }
+
+        function updateAdminPostsList() {
+            const container = document.getElementById('adminPostsList');
+            if (posts.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-sm">No stories yet. Write your first one above!</p>';
+                return;
+            }
+            
+            container.innerHTML = posts.map(post => `
+                <div class="flex items-center justify-between p-4 bg-warm-gray rounded-lg">
+                    <div>
+                        <h3 class="font-serif text-lg text-ink">${post.title}</h3>
+                        <p class="text-sm text-gray-500">${formatDate(post.date)} · ${post.category}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editPost(${post.id})" class="px-4 py-2 text-xs tracking-wider uppercase border border-gray-300 text-gray-600 hover:border-ink hover:text-ink transition-all">Edit</button>
+                        <button onclick="deletePost(${post.id})" class="px-4 py-2 text-xs tracking-wider uppercase border border-red-300 text-red-600 hover:border-red-600 hover:bg-red-50 transition-all">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deletePost(id) {
+            if (!confirm('Are you sure you want to delete this story?')) return;
+            posts = posts.filter(p => p.id !== id);
+            localStorage.setItem('wheresMyHalo_posts', JSON.stringify(posts));
+            updateAdminPostsList();
+            displayedPosts = 0;
+            document.getElementById('postsGrid').innerHTML = '';
+            loadPosts();
+        }
+
+        function editPost(id) {
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+            
+            document.getElementById('postTitle').value = post.title;
+            document.getElementById('postCategory').value = post.category;
+            document.getElementById('postAuthor').value = post.author;
+            document.getElementById('postImage').value = post.image || '';
+            document.getElementById('postExcerpt').value = post.excerpt;
+            document.getElementById('postContent').value = post.content;
+            
+            // Scroll to form
+            document.getElementById('postForm').scrollIntoView({ behavior: 'smooth' });
+            
+            // Remove old post
+            posts = posts.filter(p => p.id !== id);
+            localStorage.setItem('wheresMyHalo_posts', JSON.stringify(posts));
+        }
+
+        function previewPost() {
+            const title = document.getElementById('postTitle').value;
+            const content = document.getElementById('postContent').value;
+            const image = document.getElementById('postImage').value;
+            const author = document.getElementById('postAuthor').value || 'Anonymous';
+            const category = document.getElementById('postCategory').value;
+            
+            if (!title || !content) {
+                alert('Please fill in at least the title and content.');
+                return;
+            }
+            
+            const previewContent = document.getElementById('previewContent');
+            previewContent.innerHTML = `
+                <div class="mb-8">
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="text-xs tracking-[0.2em] uppercase text-gray-400">${category}</span>
+                    </div>
+                    <h1 class="font-serif text-4xl lg:text-6xl font-light text-ink mb-6 leading-tight">${title}</h1>
+                    <p class="text-gray-500 text-sm tracking-wider uppercase">By ${author}</p>
+                </div>
+                ${image ? `
+                    <div class="mb-12 aspect-[16/9] overflow-hidden">
+                        <img src="${image}" alt="${title}" class="w-full h-full object-cover">
+                    </div>
+                ` : ''}
+                <div class="prose prose-lg max-w-none text-gray-700 leading-relaxed">
+                    ${content}
+                </div>
+            `;
+            
+            document.getElementById('previewModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Utility functions
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePostModal();
+                closePreview();
+            }
+        });
+    </script>
+</body>
+</html>
